@@ -17,12 +17,19 @@ import {
 
 export const settingsKey = 'asterveil:settings';
 
+export type RankingFilterMode = 'native' | 'classic';
+
+export function isRankingFilterMode(value: unknown): value is RankingFilterMode {
+  return value === 'native' || value === 'classic';
+}
+
 export interface Settings {
   readonly schemaVersion: 1;
   readonly revision: number;
   readonly enabled: boolean;
   readonly accentColor: string;
   readonly colorMode: ColorMode;
+  readonly rankingFilterMode: RankingFilterMode;
   readonly avatarStyle: AvatarStyle;
   readonly background: BackgroundSettings;
   readonly homeLayout: HomeLayout;
@@ -42,6 +49,7 @@ export function defaultSettings(): Settings {
     enabled: true,
     accentColor: defaultAccentColor,
     colorMode: 'light',
+    rankingFilterMode: 'native',
     avatarStyle: defaultAvatarStyle,
     background: defaultBackground(),
     homeLayout: defaultHomeLayout(),
@@ -76,6 +84,8 @@ export function decodeSettings(value: unknown): Settings {
   );
   const colorMode = value.colorMode ?? 'light';
   if (!isColorMode(colorMode)) throw new Error('显示模式数据无效。');
+  const rankingFilterMode = value.rankingFilterMode ?? 'native';
+  if (!isRankingFilterMode(rankingFilterMode)) throw new Error('榜单筛选模式无效。');
   const avatarStyle = value.avatarStyle ?? defaultAvatarStyle;
   if (!isAvatarStyle(avatarStyle)) throw new Error('头像样式数据无效。');
   const modules = { ...defaultSettings().modules };
@@ -92,6 +102,7 @@ export function decodeSettings(value: unknown): Settings {
     enabled: value.enabled,
     accentColor: preset?.color ?? normalizedAccent,
     colorMode,
+    rankingFilterMode,
     avatarStyle,
     background: decodeBackground(value.background),
     homeLayout: decodeHomeLayout(value.homeLayout),

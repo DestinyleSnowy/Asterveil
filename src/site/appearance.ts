@@ -13,6 +13,7 @@ const pages = {
   contest: /^\/contest\/\d+$/,
   submissions: /^\/submissions$/,
   submission: /^\/submission\/\d+$/,
+  'leave-seat': /^\/leave_seat$/,
   ranklist: /^\/ranklist$/,
   foreign: /^\/foreign\/list\/html$/,
   plans: /^\/user_plans\/\d+$/,

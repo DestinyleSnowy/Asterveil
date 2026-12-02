@@ -8,6 +8,7 @@ import {
 import { createEditionPriority } from '../background/edition-priority';
 import { fetchExportImage } from '../background/export-image';
 import { observeImageRedirects } from '../background/image-redirects';
+import { createNavigationRegistration } from '../background/navigation-registration';
 import { isSettingsSender } from '../background/settings-sender';
 import { createSettingsService } from '../background/settings-service';
 import { createSubmitterService } from '../background/submitter-service';
@@ -38,21 +39,22 @@ export default defineBackground(() => {
   const checkEdition = pdfEnabled ? undefined : createEditionPriority();
   const ready = checkEdition ? checkEdition().catch(() => false) : Promise.resolve(true);
   const applyAvatarRules = createAvatarRuleService();
-  const avatarRules: typeof applyAvatarRules = async (settings) => {
-    if (await ready) await applyAvatarRules(settings);
+  const registerNavigation = createNavigationRegistration();
+  const applySettings: typeof applyAvatarRules = async (settings) => {
+    if (await ready) await Promise.all([applyAvatarRules(settings), registerNavigation(settings)]);
   };
   const reportRuleError = (error: unknown) =>
-    console.error('[Asterveil] Avatar rules unavailable', error);
+    console.error('[Asterveil] Browser settings unavailable', error);
   let settingsChanges = 0;
   watchSettings((settings) => {
     settingsChanges++;
-    void avatarRules(settings).catch(reportRuleError);
+    void applySettings(settings).catch(reportRuleError);
   }, reportRuleError);
   const initialChanges = settingsChanges;
   void localSettings
     .read()
     .then((settings) => {
-      if (settingsChanges === initialChanges) return avatarRules(settings);
+      if (settingsChanges === initialChanges) return applySettings(settings);
     })
     .catch(reportRuleError);
   const handle = createSettingsService(
@@ -60,12 +62,11 @@ export default defineBackground(() => {
       read: localSettings.read,
       async write(settings) {
         settingsChanges++;
-        // Apply network policy before content scripts receive the setting change.
-        await avatarRules(settings);
         try {
+          await applySettings(settings);
           await localSettings.write(settings);
         } catch (error) {
-          await avatarRules(await localSettings.read());
+          await applySettings(await localSettings.read());
           throw error;
         }
       },

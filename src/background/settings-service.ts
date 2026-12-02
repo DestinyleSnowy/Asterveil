@@ -87,6 +87,10 @@ export function createSettingsService(
         accentColor:
           command.type === 'settings.accent' ? command.color.toLowerCase() : current.accentColor,
         colorMode: command.type === 'settings.color-mode' ? command.mode : current.colorMode,
+        rankingFilterMode:
+          command.type === 'settings.ranking-filter-mode'
+            ? command.mode
+            : current.rankingFilterMode,
         avatarStyle: command.type === 'settings.avatar-style' ? command.style : current.avatarStyle,
         background:
           command.type === 'settings.background.image'

@@ -10,6 +10,7 @@ import { editionCheckMessage, editionStopMessage } from '../shared/edition-coord
 import type { Settings } from '../shared/settings';
 import { createCodeEditorLayout } from '../site/code-editor';
 import { createHomeLayout } from '../site/home-layout';
+import { setNavigationProgress } from '../site/navigation-progress';
 import { contentMatches, resolveSite } from '../site/target';
 import { createPageTheme } from '../site/theme';
 import { mountFloatingSettings } from '../ui/settings/floating';
@@ -31,6 +32,7 @@ export default defineContentScript({
     let theme: ReturnType<typeof createPageTheme> | undefined;
     let homeLayout: ReturnType<typeof createHomeLayout> | undefined;
     let codeEditorLayout: ReturnType<typeof createCodeEditorLayout> | undefined;
+    uiScope.defer(() => setNavigationProgress(false));
     let domReady = false;
     let settingsResolved = false;
     const lifetime = new AbortController();
@@ -40,7 +42,13 @@ export default defineContentScript({
     const reconcile = () => {
       if (ctx.isInvalid || lifetime.signal.aborted) return;
       const url = new URL(location.href);
-      if (settingsResolved) theme?.update(url, settings);
+      if (settingsResolved) {
+        theme?.update(url, settings);
+        setNavigationProgress(
+          Boolean(settings?.enabled && settings.modules['navigation-progress']),
+          domReady,
+        );
+      }
       homeLayout?.update(url, settings);
       codeEditorLayout?.update(url, settings?.enabled ?? false);
       if (settings) {

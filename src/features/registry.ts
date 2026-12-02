@@ -16,6 +16,8 @@ export const modules = [
   },
   {
     id: 'ui-polish',
+    configurationKey: (settings, url) =>
+      appearancePage(url) === 'account-rankings' ? settings.rankingFilterMode : undefined,
     matches: matchesAppearancePage,
     load: () => import('./ui-polish').then((module) => module.default),
   },

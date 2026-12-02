@@ -1,6 +1,14 @@
 import type { Scope } from '../core/scope';
+import type { RankingFilterMode } from '../shared/settings';
+import type { AppearancePage } from './appearance';
+import { trackRankingLoad } from './ranking-loading';
+import { positionRankingForm, sizeRankingColumns } from './ranking-table';
 
-export function enhanceAccountTables(scope: Scope) {
+export function enhanceAccountTables(
+  scope: Scope,
+  page: AppearancePage,
+  mode: RankingFilterMode = 'native',
+) {
   const main = document.querySelector<HTMLElement>('.ui.main.container');
   if (!main) return;
 
@@ -11,6 +19,10 @@ export function enhanceAccountTables(scope: Scope) {
   toggle.className = 'ui button asterveil-table-size';
   const previous = main.getAttribute('data-asterveil-table-size');
   const marked = new Set<Element>();
+  const rankingLayouts = new Map<HTMLTableElement, ReturnType<typeof sizeRankingColumns>>();
+  const placeForm =
+    page === 'account-rankings' && mode === 'native' ? positionRankingForm(scope, main) : undefined;
+  const updateLoading = page === 'account-rankings' ? trackRankingLoad(scope, main) : undefined;
   let compact = false;
   const render = () => {
     main.setAttribute('data-asterveil-table-size', compact ? 'compact' : 'wide');
@@ -41,8 +53,30 @@ export function enhanceAccountTables(scope: Scope) {
     // otherwise re-walk a large tbody during the site's clear/append refresh.
     const current = new Set<Element>();
     let hasWideTable = false;
-    for (const table of main.querySelectorAll<HTMLTableElement>('.padding > .ui.table')) {
-      const wide = (table.rows[0]?.cells.length ?? 0) >= 8;
+    const tables = main.querySelectorAll<HTMLTableElement>('.padding > .ui.table');
+    for (const [table, layout] of rankingLayouts) {
+      if (
+        !main.contains(table) ||
+        layout.columns.parentElement !== table ||
+        layout.count !== table.rows[0]?.cells.length
+      ) {
+        layout.restore();
+        rankingLayouts.delete(table);
+      }
+    }
+    let firstBoard: HTMLTableElement | undefined;
+    for (const table of tables) {
+      const header = table.rows[0];
+      const count = header?.cells.length ?? 0;
+      if (
+        page === 'account-rankings' &&
+        header?.matches('tbody[id^="tbody-"] > tr[id^="title-"]')
+      ) {
+        firstBoard ??= table;
+        if (!rankingLayouts.has(table) && !table.querySelector(':scope > colgroup'))
+          rankingLayouts.set(table, sizeRankingColumns(table, count));
+      }
+      const wide = count >= 8;
       table.classList.toggle('asterveil-wide-table', wide);
       if (wide) {
         hasWideTable = true;
@@ -54,6 +88,8 @@ export function enhanceAccountTables(scope: Scope) {
         }
       }
     }
+    placeForm?.(firstBoard);
+    updateLoading?.(Boolean(firstBoard));
     for (const element of marked) {
       if (!current.has(element)) {
         element.classList.remove('asterveil-wide-table', 'asterveil-wide-padding');
@@ -96,12 +132,14 @@ export function enhanceAccountTables(scope: Scope) {
   };
   let frame = 0;
   const observer = new MutationObserver((records) => {
-    // Score refreshes and filter labels cannot add or replace a toolbar.
+    // Watch table/header replacement without rescanning on live score updates.
     if (
       !records.some(
         (record) =>
           record.target instanceof Element &&
-          !record.target.closest('table, .asterveil-ranking-filters, .asterveil-table-toolbar'),
+          (!record.target.closest('table, .asterveil-table-toolbar, .asterveil-ranking-filters') ||
+            (page === 'account-rankings' &&
+              record.target.matches('table, tbody[id^="tbody-"], tr[id^="title-"]'))),
       )
     )
       return;
@@ -121,6 +159,8 @@ export function enhanceAccountTables(scope: Scope) {
     }
     toolbar.remove();
     toggle.remove();
+    for (const layout of rankingLayouts.values()) layout.restore();
+    rankingLayouts.clear();
     main.classList.remove('asterveil-has-wide-table');
     for (const element of marked)
       element.classList.remove('asterveil-wide-table', 'asterveil-wide-padding');

@@ -184,6 +184,28 @@ h2 {
     border-color calc(180ms * var(--av-motion, 1)) ease,
     transform calc(180ms * var(--av-motion, 1)) ease;
 }
+.ranking-mode {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.ranking-mode .mode-options {
+  margin: 0;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--av-surface);
+}
+.ranking-mode .mode-options span {
+  min-height: 32px;
+  padding: 4px 16px;
+  border-radius: 6px;
+}
+.ranking-mode:where(:disabled) .mode-options {
+  opacity: 0.55;
+}
 .mode-options label:hover span {
   background: var(--av-surface);
 }
@@ -1353,10 +1375,13 @@ input:disabled {
   background: var(--av-tint);
   color: var(--av-accent);
 }
-.settings-view[data-section="appearance"] .module:not([data-module-id="ui-polish"]),
+.settings-view[data-section="appearance"]
+  .module:not([data-module-id="ui-polish"], [data-module-id="navigation-progress"]),
 .settings-view[data-section="better-names"] .module:not([data-module-id="user-names"]),
 .settings-view[data-section="modules"] .module[data-module-id="user-names"],
 .settings-view[data-section="modules"] .module[data-module-id="ui-polish"],
+.settings-view[data-section="modules"] .module[data-module-id="navigation-progress"],
+.settings-view:not([data-section="appearance"]) .ranking-mode,
 .settings-view:not([data-section="appearance"]) .palette,
 .settings-view:not([data-section="appearance"]) .color-mode,
 .settings-view:not([data-section="appearance"]) .background-settings,

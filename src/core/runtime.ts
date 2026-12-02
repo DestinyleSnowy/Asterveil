@@ -33,7 +33,7 @@ export class ModuleRuntime {
           this.stop(definition.id);
           continue;
         }
-        const configurationKey = definition.configurationKey?.(settings);
+        const configurationKey = definition.configurationKey?.(settings, url);
         const active = this.active.get(definition.id);
         if (active && active.configurationKey === configurationKey) continue;
         if (active) this.stop(definition.id);

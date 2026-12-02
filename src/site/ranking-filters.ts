@@ -1,5 +1,4 @@
 import { Scope } from '../core/scope';
-import css from './ranking-filters.css?inline';
 
 const rowSelector = 'tr[id^="line-"]';
 const gradeOrder = [
@@ -38,32 +37,17 @@ function mountBoard(scope: Scope, body: HTMLTableSectionElement, url: URL) {
   const table = body.closest('table');
   const header = body.querySelector<HTMLTableRowElement>('tr[id^="title-"]');
   if (!table || !header) return;
-  // Fix column widths so updating a score does not measure every user's cells.
-  // Keep all rows connected: the site's updater and XLSX export resolve their IDs.
-  const originalWidth = table.style.getPropertyValue('--av-ranking-width');
-  const originalPriority = table.style.getPropertyPriority('--av-ranking-width');
-  const originalCount = table.style.getPropertyValue('--av-ranking-other-columns');
-  const originalCountPriority = table.style.getPropertyPriority('--av-ranking-other-columns');
-  const columns = document.createElement('colgroup');
-  let width = 0;
-  for (let index = 0; index < header.cells.length; index++) {
-    const column = document.createElement('col');
-    const pixels = index === 0 ? 64 : index === 1 ? 200 : 112;
-    column.style.width = `${pixels}px`;
-    width += pixels;
-    columns.append(column);
-  }
-  const hasColumns = Boolean(table.querySelector('colgroup'));
-  if (!hasColumns) {
-    table.prepend(columns);
-    table.style.setProperty('--av-ranking-width', `${width}px`);
-    table.style.setProperty(
-      '--av-ranking-other-columns',
-      String(Math.max(1, header.cells.length - 2)),
-    );
-    table.classList.add('asterveil-ranking-table');
-  }
   const dimensions = dimensionsFor(header, url);
+  const nativeValues = ['school_oifc', 'graduate_year'].flatMap((key) => {
+    const value = url.searchParams.get(key);
+    if (!value) return [];
+    const select = document.querySelector<HTMLSelectElement>(
+      `#progress-board-filters select[name="${key}"]`,
+    );
+    return [
+      Array.from(select?.options ?? []).find((option) => option.value === value)?.text ?? value,
+    ];
+  });
   const panel = document.createElement('section');
   panel.className = 'asterveil-ranking-filters';
   panel.setAttribute('aria-label', '榜单筛选');
@@ -112,7 +96,10 @@ function mountBoard(scope: Scope, body: HTMLTableSectionElement, url: URL) {
       setClass(row, filteredClass, !keep);
       if (keep) matches++;
     }
-    const selections = dimensions.flatMap((dimension) => [...dimension.selected]);
+    const selections = [
+      ...nativeValues,
+      ...dimensions.flatMap((dimension) => [...dimension.selected]),
+    ];
     summary.textContent = selections.length ? selections.join('、') : '未选择筛选条件，显示全部';
     reset.disabled = selections.length === 0;
     const status = `当前显示 ${matches} / ${rows.length} 人`;
@@ -185,6 +172,13 @@ function mountBoard(scope: Scope, body: HTMLTableSectionElement, url: URL) {
   reset.addEventListener(
     'click',
     () => {
+      if (nativeValues.length) {
+        const all = new URL(url);
+        all.searchParams.delete('school_oifc');
+        all.searchParams.delete('graduate_year');
+        location.assign(all.href);
+        return;
+      }
       fields.forEach(({ dimension, inputs }) => {
         dimension.selected.clear();
         for (const input of inputs.values()) input.checked = false;
@@ -221,16 +215,6 @@ function mountBoard(scope: Scope, body: HTMLTableSectionElement, url: URL) {
     cancelAnimationFrame(frame);
     for (const row of rows) row.classList.remove(filteredClass);
     panel.remove();
-    if (!hasColumns) {
-      columns.remove();
-      table.classList.remove('asterveil-ranking-table');
-      if (originalWidth)
-        table.style.setProperty('--av-ranking-width', originalWidth, originalPriority);
-      else table.style.removeProperty('--av-ranking-width');
-      if (originalCount)
-        table.style.setProperty('--av-ranking-other-columns', originalCount, originalCountPriority);
-      else table.style.removeProperty('--av-ranking-other-columns');
-    }
     rows = [];
     metadata = new WeakMap();
   });
@@ -239,9 +223,6 @@ function mountBoard(scope: Scope, body: HTMLTableSectionElement, url: URL) {
 export function enhanceRankingFilters(scope: Scope, url: URL) {
   const main = document.querySelector('.ui.main.container');
   if (!main) return;
-  const style = document.createElement('style');
-  style.textContent = css;
-  document.documentElement.append(style);
   const boards = new Map<HTMLTableSectionElement, Scope>();
   let frame = 0;
   const sync = () => {
@@ -258,6 +239,7 @@ export function enhanceRankingFilters(scope: Scope, url: URL) {
       boards.set(body, child);
       mountBoard(child, body, url);
     }
+    main.classList.toggle('asterveil-classic-filters', boards.size > 0);
   };
   const observer = new MutationObserver((records) => {
     // The site refreshes thousands of cells; only table/container replacement needs discovery.
@@ -266,6 +248,7 @@ export function enhanceRankingFilters(scope: Scope, url: URL) {
         (record) =>
           record.target instanceof Element &&
           (!record.target.closest('table, .asterveil-ranking-filters, .asterveil-table-toolbar') ||
+            record.target.matches('table') ||
             (record.target.matches('tbody[id^="tbody-"]') &&
               !boards.has(record.target as HTMLTableSectionElement))),
       )
@@ -280,6 +263,6 @@ export function enhanceRankingFilters(scope: Scope, url: URL) {
     cancelAnimationFrame(frame);
     for (const child of boards.values()) child.dispose();
     boards.clear();
-    style.remove();
+    main.classList.remove('asterveil-classic-filters');
   });
 }

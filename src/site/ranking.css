@@ -1,0 +1,311 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: The site fixes table and cell widths inline. */
+/* Apply from the first themed paint, before the asynchronous table and toolbar mount. */
+html[data-asterveil-page="account-rankings"] {
+  & .ui.main.container:has(> #table-0):not(.asterveil-ranking-presented) {
+    & > #auto_update,
+    & > .padding > :where(#progress-board-filters) {
+      display: none;
+    }
+    & > #table-0 {
+      min-height: calc(100svh - 4rem);
+      & > :not(.asterveil-ranking-loading) {
+        visibility: hidden;
+      }
+    }
+  }
+  & .asterveil-ranking-loading {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 12px;
+    min-height: 8rem;
+    color: var(--av-muted);
+  }
+  & .asterveil-ranking-loading [role="status"] {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  & .asterveil-ranking-loading [role="status"]::before {
+    content: "";
+    width: 1em;
+    height: 1em;
+    border: 2px solid var(--av-border);
+    border-top-color: var(--av-accent);
+    border-radius: 50%;
+  }
+  & .asterveil-ranking-loading button[hidden] {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .asterveil-ranking-loading [role="status"]::before {
+    animation: asterveil-ranking-spin 900ms linear infinite;
+  }
+  @keyframes asterveil-ranking-spin {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+}
+
+html[data-asterveil-page="account-rankings"] #progress-board-filters {
+  width: 100%;
+  max-width: 100%;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+
+  & > .fields {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 16px;
+    margin: 0;
+  }
+  & > .fields > .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: 100%;
+    min-width: 0;
+    padding: 0;
+    margin: 0;
+  }
+  & .field:has(> select) {
+    flex: 1 1 14rem;
+  }
+  & .field > label {
+    margin: 0;
+    white-space: nowrap;
+  }
+  & select {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    height: 36px;
+    padding: 0 10px;
+    border: 1px solid color-mix(in srgb, var(--av-muted) 38%, var(--av-paper));
+    border-radius: 7px;
+    background: var(--av-surface);
+    color: var(--av-text);
+    font: inherit;
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  & select:enabled:hover {
+    border-color: var(--av-focus);
+  }
+  & :is(select, button):focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 2px;
+  }
+  & .ui.button {
+    min-height: 36px;
+    margin: 0;
+    padding: 0 16px;
+    white-space: nowrap;
+  }
+  & .ui.primary.button {
+    background: var(--av-solid);
+    color: var(--av-on-accent);
+  }
+  & .ui.primary.button:hover {
+    background: color-mix(in srgb, var(--av-solid) 90%, var(--av-heading));
+  }
+}
+
+/* Browsers with a styleable native picker keep the same form and keyboard controls. */
+@supports (appearance: base-select) and selector(select::picker(select)) {
+  html[data-asterveil-page="account-rankings"] #progress-board-filters {
+    & select,
+    & select::picker(select) {
+      appearance: base-select;
+    }
+    & select {
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    & select::picker-icon {
+      color: var(--av-muted);
+    }
+    & select::picker(select) {
+      max-block-size: min(20rem, 45dvh);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      margin-block: 4px;
+      padding: 4px;
+      border: 1px solid var(--av-border);
+      border-radius: 8px;
+      background: var(--av-paper);
+      color: var(--av-text);
+      box-shadow: 0 6px 20px rgb(0 0 0 / 14%);
+    }
+    & option {
+      padding: 7px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    & option:checked {
+      background: var(--av-tint);
+      color: var(--av-accent);
+      font-weight: 600;
+    }
+    & option:is(:hover, :focus-visible) {
+      background: var(--av-hover);
+    }
+    & option:focus-visible {
+      outline: 2px solid var(--av-focus);
+      outline-offset: -2px;
+    }
+    & option::checkmark {
+      order: 1;
+      margin-inline-start: auto;
+    }
+  }
+}
+
+@media (max-width: 600px) {
+  html[data-asterveil-page="account-rankings"] #progress-board-filters {
+    & > .fields {
+      gap: 10px;
+    }
+    & > .fields > .field:has(> select) {
+      display: grid;
+      flex: 1 1 10.5rem;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 4px;
+    }
+    & .field:has(> #board-school) {
+      flex-basis: 7.8rem;
+    }
+    & .field:has(> button) {
+      flex-basis: 100%;
+      flex-wrap: wrap;
+    }
+  }
+}
+
+html[data-asterveil-page="account-rankings"]
+  .ui.main.container:not([data-asterveil-table-size="compact"])
+  .ui.table.asterveil-ranking-table {
+  table-layout: fixed !important;
+  width: max(100%, var(--av-ranking-width)) !important;
+}
+html[data-asterveil-page="account-rankings"]
+  .ui.main.container
+  .ui.table.asterveil-ranking-table
+  tr[id^="title-"]
+  > td {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+html[data-asterveil-page="account-rankings"]
+  .ui.main.container[data-asterveil-table-size="compact"]
+  .asterveil-ranking-table
+  col {
+  width: auto !important;
+}
+
+/* Internal table rows cannot use layout containment. Independent grid rows
+   share explicit column tracks, allowing Chrome to skip offscreen cell layout.
+   Every original row stays in the document, browser find, and native export. */
+@supports (content-visibility: auto) {
+  @media screen {
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table,
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody {
+      display: block;
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > colgroup {
+      display: none;
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr:not([hidden]) {
+      display: grid;
+      grid-template-columns: 64px 200px repeat(var(--av-ranking-other-columns), minmax(0, 1fr));
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr[id^="line-"] {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 52px;
+      min-height: 52px;
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr
+      > td:nth-child(n) {
+      display: flex !important;
+      align-items: center;
+      justify-content: center;
+      width: auto !important;
+      min-width: 0;
+      max-width: none;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr
+      > td.selectable
+      > a {
+      padding: 0 !important;
+      width: 100%;
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container[data-asterveil-table-size="compact"]
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 2.5fr) repeat(
+          var(--av-ranking-other-columns),
+          minmax(0, 1fr)
+        );
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container[data-asterveil-table-size="compact"]
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr[id^="line-"] {
+      contain-intrinsic-block-size: auto 36px;
+      min-height: 36px;
+    }
+    html[data-asterveil-page="account-rankings"]
+      .ui.main.container[data-asterveil-table-size="compact"]
+      .padding
+      > .ui.table.asterveil-ranking-table
+      > tbody
+      > tr
+      > td:nth-child(2) {
+      /* Column proportions belong to the grid; the old 14% cell width would
+         otherwise apply a second time inside the nickname's grid track. */
+      width: auto !important;
+    }
+  }
+}

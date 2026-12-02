@@ -16,7 +16,7 @@ const board = (
   ${Array.from({ length: count }, (_, i) => `<tr id="line-${id}-${i}"><td>${i + 1}</td><td><a href="/user/${i}">用户 ${i}</a></td><td>${i % 2 ? '甲校' : '乙校'}</td><td>${i % 3 ? '高一' : '高二'}</td><td><a href="/submission/${i}">${600 - i}</a></td><td></td><td></td><td></td></tr>`).join('')}
   </tbody></table></div>`;
 
-function fixture(html = board(0, 600)) {
+function fixture(html = board(0, 600), mode = 'classic') {
   const { document, window } = parseHTML(
     `<html><head></head><body><div class="ui main container">${html}</div></body></html>`,
   );
@@ -102,10 +102,13 @@ function fixture(html = board(0, 600)) {
   };
   const { Scope } = load('src/core/scope.ts');
   const scope = new Scope();
-  load('src/site/ranking-filters.ts').enhanceRankingFilters(
-    scope,
-    new URL('https://jx.7fa4.cn:8888/progress/quiz'),
-  );
+  if (mode === 'classic') {
+    load('src/site/ranking-filters.ts').enhanceRankingFilters(
+      scope,
+      new URL('https://jx.7fa4.cn:8888/progress/quiz'),
+    );
+  }
+  load('src/site/account-tables.ts').enhanceAccountTables(scope, 'account-rankings', mode);
   const flush = async () => {
     for (let i = 0; i < 8; i++) {
       await new Promise((resolve) => setImmediate(resolve));
@@ -203,7 +206,6 @@ test('boards remain independent, empty matches are recoverable, AJAX replacement
 
 test('table toolbar ignores score/filter mutations and removes width markers on disable', async () => {
   const f = fixture();
-  f.load('src/site/account-tables.ts').enhanceAccountTables(f.scope);
   await f.flush();
   assert.equal(f.document.querySelectorAll('.asterveil-wide-table').length, 1);
   f.check('甲校');
@@ -256,4 +258,103 @@ test('native export sees every row and its original cells even when filtered', a
     f.document.querySelector('table').style.getPropertyValue('--av-ranking-other-columns'),
     '',
   );
+});
+
+function nativeFixture(html) {
+  return fixture(html, 'native');
+}
+
+test('ranking layout keeps the native filter form and all 600 original rows', async () => {
+  const form = `<form id="progress-board-filters" class="ui form" method="get">
+    <label for="board-school">联盟校</label><select id="board-school" name="school_oifc"><option>甲校</option></select>
+    <label for="board-grade">年级</label><select id="board-grade" name="graduate_year"><option>高一</option></select>
+    <button type="submit">筛选</button><button type="button" id="clear-board-filters">清空筛选</button>
+  </form>`;
+  const f = nativeFixture(form + board(0, 600));
+  await f.flush();
+  const native = f.document.querySelector('form');
+  assert.equal(native.previousElementSibling.tagName, 'H1');
+  assert.equal(native.nextElementSibling.tagName, 'TABLE');
+  const rows = f.rows();
+  const first = rows[0];
+  const score = first.cells[4].firstElementChild;
+  assert.equal(rows.length, 600);
+  assert.equal(f.document.querySelectorAll('select').length, 2);
+  assert.equal(
+    f.document.querySelector('.asterveil-ranking-filters, input[type="checkbox"]'),
+    null,
+  );
+  assert.equal(f.document.querySelectorAll('colgroup > col').length, 8);
+  assert.equal(f.document.querySelectorAll('.asterveil-wide-table').length, 1);
+  const body = first.parentElement;
+  body.append(...rows.reverse());
+  f.mutate(body);
+  await f.flush();
+  assert.equal(f.rows().at(-1), first);
+  assert.equal(first.cells[4].firstElementChild, score);
+  f.scope.dispose();
+  assert.equal(f.document.querySelector('form'), native);
+  assert.equal(native.parentElement, f.document.querySelector('.ui.main.container'));
+  assert.equal(f.rows().length, 600);
+  assert.equal(
+    f.document.querySelector('colgroup, .asterveil-wide-table, .asterveil-ranking-table'),
+    null,
+  );
+  assert.equal(f.document.querySelector('table').style.getPropertyValue('--av-ranking-width'), '');
+});
+
+test('score updates do not schedule a table rescan', async () => {
+  const f = nativeFixture();
+  await f.flush();
+  for (const row of f.rows()) {
+    row.cells[4].textContent = '100';
+    f.mutate(row.cells[4]);
+  }
+  assert.equal(f.frames.size, 0);
+  f.scope.dispose();
+});
+
+test('replacement boards acquire their layout and release the old columns', async () => {
+  const f = nativeFixture(board(0, 2) + board(1, 3));
+  const main = f.document.querySelector('.ui.main.container');
+  const tables = [...main.querySelectorAll('table')];
+  assert.equal(main.querySelectorAll('.asterveil-ranking-table').length, 2);
+  main.innerHTML = board(2, 4);
+  f.mutate(main);
+  await f.flush();
+  assert.equal(main.querySelectorAll('colgroup > col').length, 8);
+  assert.ok(tables.every((table) => !table.querySelector('colgroup')));
+  f.scope.dispose();
+});
+
+test('native column groups survive enabling and disabling the layout', async () => {
+  const f = nativeFixture(
+    board(0, 2).replace('<tbody', '<colgroup><col span="8"></colgroup><tbody'),
+  );
+  const columns = f.document.querySelector('colgroup');
+  assert.equal(f.document.querySelector('.asterveil-ranking-table'), null);
+  f.scope.dispose();
+  assert.equal(f.document.querySelector('colgroup'), columns);
+});
+
+test('the shared native form follows the first board across AJAX replacements', async () => {
+  const f = nativeFixture(
+    '<div class="source"><form id="progress-board-filters"></form></div>' +
+      board(0, 4) +
+      board(1, 2),
+  );
+  const main = f.document.querySelector('.ui.main.container');
+  const form = main.querySelector('form');
+  form.parentElement.remove();
+  f.mutate(main);
+  await f.flush();
+  assert.equal(form.nextElementSibling, main.querySelector('table'));
+  main.querySelector('.source').innerHTML = '<form id="progress-board-filters"></form>';
+  const fresh = main.querySelector('.source form');
+  f.mutate(main);
+  await f.flush();
+  assert.equal(fresh.nextElementSibling, main.querySelector('table'));
+  assert.equal(main.querySelectorAll('form').length, 1);
+  f.scope.dispose();
+  assert.equal(fresh.parentElement.className, 'source');
 });

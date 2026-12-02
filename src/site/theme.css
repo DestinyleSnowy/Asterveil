@@ -5,6 +5,9 @@
 @import "./problem-tools.css";
 @import "./account.css";
 @import "./forms.css";
+@import "./ranking.css";
+@import "./ranking-filters.css";
+@import "./leave-seat.css";
 @import "./vjudge-accounts.css";
 @import "./dark.css";
 @import "./code-editor.css";

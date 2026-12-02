@@ -28,8 +28,12 @@
   will-change: transform;
 }
 @keyframes site-sky-drift {
-  from { transform: translate3d(32px, -10px, 0); }
-  to { transform: translate3d(-32px, 10px, 0); }
+  from {
+    transform: translate3d(32px, -10px, 0);
+  }
+  to {
+    transform: translate3d(-32px, 10px, 0);
+  }
 }
 
 :root {
@@ -267,8 +271,7 @@ a:focus-visible {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #0009, transparent 48%),
-    linear-gradient(0deg, #0008, transparent 15%);
+    linear-gradient(90deg, #0009, transparent 48%), linear-gradient(0deg, #0008, transparent 15%);
   pointer-events: none;
 }
 .pulse {

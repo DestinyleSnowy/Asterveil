@@ -1,5 +1,9 @@
 /* Shared account and sign-in form surfaces. */
-html:is([data-asterveil-page^="account"], [data-asterveil-page="login"]) {
+html:is(
+  [data-asterveil-page^="account"],
+  [data-asterveil-page="leave-seat"],
+  [data-asterveil-page="login"]
+) {
   & .ui.main.container .ui.form {
     padding: 22px;
     border: 1px solid var(--av-border);

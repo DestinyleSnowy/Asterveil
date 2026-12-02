@@ -23,6 +23,12 @@ export const moduleCatalog = [
     defaultEnabled: true,
   },
   {
+    id: 'navigation-progress',
+    title: '加载进度条',
+    description: '保留当前画面，等目标页就绪后切换。按 Esc 可提前显示目标页。',
+    defaultEnabled: true,
+  },
+  {
     id: 'home-layout',
     title: '自定义首页',
     description: '在“首页布局”中选择板块、调整左右栏与排列顺序。',

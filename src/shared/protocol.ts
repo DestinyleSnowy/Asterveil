@@ -5,7 +5,7 @@ import { type ColorMode, isColorMode } from './color-mode';
 import { type HomeColumn, type HomeSectionId, isHomeColumn, isHomeSectionId } from './home-layout';
 import { isAccentColor } from './palette';
 import { isProblemCopyOption, type ProblemCopyOption } from './problem-copy';
-import { isRecord, type Settings } from './settings';
+import { isRankingFilterMode, isRecord, type RankingFilterMode, type Settings } from './settings';
 import {
   isUserGradeKey,
   isUserGradePaletteMode,
@@ -24,6 +24,7 @@ export type SettingsCommand =
   | { type: 'settings.enabled'; enabled: boolean }
   | { type: 'settings.accent'; color: string }
   | { type: 'settings.color-mode'; mode: ColorMode }
+  | { type: 'settings.ranking-filter-mode'; mode: RankingFilterMode }
   | { type: 'settings.avatar-style'; style: AvatarStyle }
   | { type: 'settings.background.image'; image: string | null }
   | { type: 'settings.background.enabled'; enabled: boolean }
@@ -59,6 +60,8 @@ export function isSettingsRequest(value: unknown): value is SettingsRequest {
       return isAccentColor(value.color);
     case 'settings.color-mode':
       return isColorMode(value.mode);
+    case 'settings.ranking-filter-mode':
+      return isRankingFilterMode(value.mode);
     case 'settings.avatar-style':
       return isAvatarStyle(value.style);
     case 'settings.background.image':

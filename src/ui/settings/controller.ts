@@ -6,7 +6,7 @@ import { type ModuleId, moduleCatalog } from '../../shared/catalog';
 import { isColorMode } from '../../shared/color-mode';
 import { accentPresets, defaultAccentColor } from '../../shared/palette';
 import type { SettingsCommand } from '../../shared/protocol';
-import type { Settings } from '../../shared/settings';
+import { isRankingFilterMode, type Settings } from '../../shared/settings';
 import { mountAvatarSettings } from './avatars';
 import { mountBackgroundSettings } from './background';
 import { mountCommunitySettings } from './community';
@@ -32,6 +32,18 @@ export function mountSettings(root: ParentNode, scope: Scope): void {
   const accentColor = element<HTMLInputElement>('accent-color');
   const colorMode = element<HTMLFieldSetElement>('color-mode');
   const modeInputs = Array.from(colorMode.querySelectorAll<HTMLInputElement>('input'));
+  const rankingMode = element<HTMLFieldSetElement>('ranking-filter-mode');
+  const rankingInputs = rankingMode.querySelectorAll<HTMLInputElement>('input');
+  for (const input of rankingInputs) {
+    input.addEventListener(
+      'change',
+      () => {
+        if (input.checked && isRankingFilterMode(input.value))
+          void save({ type: 'settings.ranking-filter-mode', mode: input.value });
+      },
+      { signal: scope.signal },
+    );
+  }
   const presetInputs: HTMLInputElement[] = [];
   const inputs = new Map<ModuleId, HTMLInputElement>();
   let current: Settings | undefined;
@@ -97,7 +109,8 @@ export function mountSettings(root: ParentNode, scope: Scope): void {
       else problemCopyControls = mountProblemCopySettings(card, scope, save);
       list.append(card);
     } else list.append(label);
-    if (module.id === 'ui-polish') list.append(colorMode, palette, element('background'));
+    if (module.id === 'navigation-progress')
+      list.append(rankingMode, colorMode, palette, element('background'));
     inputs.set(module.id, input);
   }
 
@@ -172,6 +185,9 @@ export function mountSettings(root: ParentNode, scope: Scope): void {
       input.disabled = !current?.enabled;
     }
     palette.disabled = !current?.enabled || !current.modules['ui-polish'];
+    rankingMode.disabled = palette.disabled;
+    for (const input of rankingInputs)
+      input.checked = input.value === (current?.rankingFilterMode ?? 'native');
     for (const input of modeInputs) input.checked = input.value === (current?.colorMode ?? 'light');
     accentColor.value = current?.accentColor ?? defaultAccentColor;
     updateSwatches(accentColor.value);

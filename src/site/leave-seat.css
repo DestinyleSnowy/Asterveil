@@ -1,0 +1,125 @@
+/* biome-ignore-all lint/complexity/noImportantStyles: Semantic UI fixes wide field widths and semantic status colors with important rules. */
+html[data-asterveil-page="leave-seat"] .ui.main.container {
+  & #submit .fields {
+    display: grid;
+    grid-template-columns: max-content minmax(10rem, 1fr) auto;
+    align-items: end;
+    gap: 12px 20px;
+    margin: 0;
+  }
+  & #submit .fields > .field {
+    width: auto !important;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+  }
+  & #submit label[for="submit"],
+  & #submit .asterveil-leave-native {
+    display: none;
+  }
+  & .asterveil-leave-types {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 2px;
+    border: 1px solid var(--av-border);
+    border-radius: 8px;
+    background: var(--av-surface);
+  }
+  & .asterveil-leave-types button {
+    flex: 1 0 auto;
+    padding: 6px 10px;
+    min-height: 32px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--av-text);
+    font: inherit;
+    cursor: pointer;
+  }
+  & .asterveil-leave-types button:enabled:hover {
+    background: var(--av-hover);
+  }
+  & .asterveil-leave-types button[aria-pressed="true"] {
+    background: var(--av-tint);
+    color: var(--av-accent);
+    box-shadow: inset 0 0 0 1px var(--av-focus);
+    font-weight: 600;
+  }
+  & #submit :is(select, input, button):focus-visible {
+    outline: 2px solid var(--av-accent);
+    outline-offset: 2px;
+  }
+  & #submit input,
+  & #submit button[type="submit"] {
+    min-height: 38px;
+  }
+  & #submit button[type="submit"] {
+    background: var(--av-solid);
+    color: var(--av-on-accent);
+    border-radius: 7px;
+  }
+  & .asterveil-leave-records {
+    margin-top: 16px;
+  }
+  & .ui.table.leave_seat {
+    width: 100%;
+    table-layout: auto;
+    margin: 0;
+    border-color: var(--av-border);
+    border-radius: 10px;
+    background: var(--av-paper);
+    color: var(--av-text);
+    font-variant-numeric: tabular-nums;
+  }
+  & .leave_seat > tbody > tr > td {
+    padding: 9px 12px;
+    border-color: var(--av-border);
+  }
+  & .leave_seat > tbody > tr:first-child > td {
+    background: var(--av-surface);
+    color: var(--av-heading);
+    white-space: nowrap;
+  }
+  & .leave_seat > tbody > tr > td:nth-child(2) {
+    min-width: 4.8rem;
+  }
+  & .leave_seat > tbody > tr > td:nth-child(3) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  & td.leave_seat-end_time:not(.warning, .negative, .positive, .error) {
+    color: var(--av-accent);
+  }
+  & #end-line-detail > td {
+    color: var(--av-accent);
+  }
+}
+html[data-asterveil-page="leave-seat"][data-asterveil-scheme="dark"] .leave_seat td.warning {
+  background: #382e1e !important;
+  color: #f7d596 !important;
+}
+@media (max-width: 767px) {
+  html[data-asterveil-page="leave-seat"] .ui.main.container {
+    & #submit .ui.form {
+      padding: 12px;
+    }
+    & #submit .fields {
+      grid-template-columns: minmax(0, 1fr) auto;
+      gap: 10px;
+    }
+    & #submit .field:first-child {
+      grid-column: 1 / -1;
+    }
+    & .asterveil-leave-records {
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+    }
+    & .ui.table.leave_seat {
+      min-width: 50rem;
+    }
+    & #end-line-detail > td {
+      text-align: start;
+    }
+  }
+}
